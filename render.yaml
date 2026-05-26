@@ -29,10 +29,6 @@ services:
         sync: false
       - key: PYTHON_VERSION
         value: "3.11.0"
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
 
   # ========== 前端：React Static (Nginx) ==========
   - type: web
