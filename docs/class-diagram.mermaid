@@ -1,0 +1,90 @@
+classDiagram
+    class Task {
+        +int id PK
+        +str title
+        +str description
+        +str assignee
+        +date due_date
+        +str priority  "high|medium|low"
+        +str status    "idea|todo|in_progress|done"
+        +str source    "meeting|quick_note|manual"
+        +str source_detail
+        +datetime created_at
+        +datetime updated_at
+        +datetime completed_at
+    }
+
+    class Member {
+        +int id PK
+        +str name
+        +str wecom_id
+    }
+
+    class TaskService {
+        +create_task(data: TaskCreate) Task
+        +get_task(task_id: int) Task
+        +list_tasks(filters: TaskFilter) list~Task~
+        +update_task(task_id: int, data: TaskUpdate) Task
+        +transition_status(task_id: int, target: str) Task
+        +idea_to_task(task_id: int, data: TaskUpdate) Task
+        +delete_task(task_id: int) None
+    }
+
+    class MemberService {
+        +create_member(data: MemberCreate) Member
+        +list_members() list~Member~
+        +get_member_by_name(name: str) Member
+        +update_member(member_id: int, data: MemberUpdate) Member
+        +delete_member(member_id: int) None
+    }
+
+    class LLMService {
+        +parse_meeting_minutes(text: str) list~ParsedTask~
+        +parse_quick_note(text: str) ParsedTask
+        +_call_llm(prompt: str, system: str) str
+        +_build_parse_prompt(text: str) str
+    }
+
+    class WeComService {
+        +send_message(webhook_url: str, content: str) None
+        +build_markdown_card(task: Task) str
+        +handle_incoming_message(msg: WeComMessage) Task
+        +query_my_tasks(assignee: str) list~Task~
+    }
+
+    class TaskAPI {
+        +POST /api/tasks/ create_task
+        +GET /api/tasks/ list_tasks
+        +GET /api/tasks/:id get_task
+        +PUT /api/tasks/:id update_task
+        +PATCH /api/tasks/:id/status transition_status
+        +DELETE /api/tasks/:id delete_task
+    }
+
+    class MemberAPI {
+        +POST /api/members/ create_member
+        +GET /api/members/ list_members
+        +PUT /api/members/:id update_member
+        +DELETE /api/members/:id delete_member
+    }
+
+    class ParseAPI {
+        +POST /api/parse/meeting parse_meeting
+        +POST /api/parse/quick-note parse_quick_note
+        +POST /api/parse/confirm confirm_parsed
+    }
+
+    class WeComAPI {
+        +POST /api/wecom/webhook receive_wecom_message
+        +GET /api/wecom/tasks query_tasks_for_wecom
+    }
+
+    Task "1" --> "0..1" Member : assignee 匹配 name
+    TaskAPI --> TaskService : 调用
+    MemberAPI --> MemberService : 调用
+    ParseAPI --> LLMService : 调用
+    ParseAPI --> TaskService : 确认入库
+    WeComAPI --> WeComService : 调用
+    WeComService --> LLMService : 自然语言解析
+    WeComService --> TaskService : 查询/创建任务
+    WeComService --> MemberService : 成员匹配

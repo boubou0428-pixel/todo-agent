@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor User
+    participant MT as MyTasksPage
+    participant API as TaskAPI
+    participant TS as TaskService
+    participant DB as SQLite
+
+    User->>MT: 进入"我的待办"页
+    MT->>API: GET /api/tasks/?assignee=me
+    API->>TS: list_tasks({assignee: current_user})
+    TS->>DB: SELECT * FROM task WHERE assignee=? ORDER BY due_date
+    DB-->>TS: all_tasks
+    TS-->>API: task_list
+    API-->>MT: {code:0, data: tasks}
+
+    MT->>MT: 按规则分组:
+    Note over MT: 今日到期: due_date=today, status in [todo,in_progress]
+    Note over MT: 本周: due_date in this_week, status in [todo,in_progress]
+    Note over MT: 稍后: due_date>本周 or null, status in [todo,in_progress]
+    Note over MT: 想法池: status=idea
+    MT-->>User: 展示四分组视图

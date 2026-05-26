@@ -1,0 +1,56 @@
+services:
+  # ========== 后端：FastAPI + SQLite ==========
+  - type: web
+    name: todo-agent-backend
+    runtime: docker
+    repo: https://github.com/YOUR_USERNAME/todo-agent
+    branch: main
+    rootDir: backend
+    dockerContext: backend
+    plan: free
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_PATH
+        value: /data/todo_agent.db
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        value: qwen-plus
+      - key: ASR_API_KEY
+        sync: false
+      - key: ASR_PROVIDER
+        value: aliyun
+      - key: WATCHER_ENABLED
+        value: "false"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.11.0"
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+
+  # ========== 前端：React Static (Nginx) ==========
+  - type: web
+    name: todo-agent-frontend
+    runtime: docker
+    repo: https://github.com/YOUR_USERNAME/todo-agent
+    branch: main
+    rootDir: frontend
+    dockerContext: frontend
+    plan: free
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: todo-agent-backend
+          type: web
+          property: hostport
+      - key: BACKEND_URL
+        fromService:
+          name: todo-agent-backend
+          type: web
+          property: hostport

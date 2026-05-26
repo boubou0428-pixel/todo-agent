@@ -1,0 +1,25 @@
+sequenceDiagram
+    actor User
+    participant QI as QuickInput
+    participant API as ParseAPI
+    participant LLM as LLMService
+    participant TS as TaskService
+    participant DB as SQLite
+
+    User->>QI: 输入"提醒张三周五前完成方案"
+    QI->>API: POST /api/parse/quick-note {text}
+    API->>LLM: parse_quick_note(text)
+    LLM->>LLM: 提取标题/负责人/截止日/优先级
+    LLM-->>API: ParsedTaskItem
+    API-->>QI: {code:0, data: parsed_task}
+
+    QI->>QI: 展示解析结果预览
+    User->>QI: 确认（或编辑后确认）
+    QI->>API: POST /api/tasks/ {task_data, source:"quick_note"}
+    API->>TS: create_task(data)
+    TS->>TS: 如果无due_date→status设为idea
+    TS->>DB: INSERT INTO task
+    DB-->>TS: task_record
+    TS-->>API: Task
+    API-->>QI: {code:0, data: task}
+    QI-->>User: 显示创建成功

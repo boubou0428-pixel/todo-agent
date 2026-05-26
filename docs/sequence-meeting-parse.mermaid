@@ -1,0 +1,30 @@
+sequenceDiagram
+    actor User
+    participant PP as ParsePanel
+    participant API as ParseAPI
+    participant LLM as LLMService
+    participant TS as TaskService
+    participant DB as SQLite
+
+    User->>PP: 粘贴会议纪要文本
+    User->>PP: 点击"解析"
+    PP->>API: POST /api/parse/meeting {text}
+    API->>LLM: parse_meeting_minutes(text)
+    LLM->>LLM: 构建 Prompt + JSON Schema 约束
+    LLM-->>API: ParseResult (任务列表)
+    API-->>PP: {code:0, data: {tasks: [...]}}
+    
+    PP->>PP: 展示解析预览（可编辑）
+    User->>PP: 编辑/修正解析结果
+    User->>PP: 点击"确认入库"
+    
+    loop 每个任务
+        PP->>API: POST /api/tasks/ {task_data}
+        API->>TS: create_task(data)
+        TS->>TS: 如果无due_date→status设为idea
+        TS->>DB: INSERT INTO task
+        DB-->>TS: task_record
+        TS-->>API: Task
+    end
+    API-->>PP: 全部入库成功
+    PP-->>User: 显示入库结果
